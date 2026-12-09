@@ -26,6 +26,8 @@ The backend will own all identity verification, authorization, and approval enfo
 - **Tool execution:** Every tool call must pass backend authorization checks before execution. The LLM can request a tool, but cannot authorize itself to use it.
 - **Approvals:** Sensitive actions, such as creating calendar events or sending emails, require explicit user approval before execution.
 - **Audit logging:** Record important authorization decisions, approvals, and tool executions for traceability.
+- **Trusted context:** Tools never receive `user_id` or `workspace_id` from the model; the backend injects them from the validated token.
+- **Approval binding:** An approval covers one exact payload (stored with its hash) and expires; any change needs a new approval.
 
 The LLM is responsible for understanding user requests and deciding which tools might be useful. It is not responsible for enforcing security.
 

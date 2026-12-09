@@ -1,10 +1,10 @@
 # LifeOS tasks
 
 ## In Progress
-- [ ] M0 L1: Repository foundation (git, README, architecture, ADRs)
+- [ ] M0 L2: FastAPI skeleton with /health
 
 ## Next
-- [ ] M0 L2: FastAPI skeleton with /health
+
 - [ ] M0 L3: Next.js skeleton
 - [ ] M0 L4: Docker Compose with PostgreSQL + pgvector
 - [ ] M0 L5: Lint, format, tests + GitHub Actions CI
@@ -23,3 +23,4 @@
 ## Blocked
 
 ## Done
+- [X] M0 L1: Repository foundation (git, README, architecture, ADRs)
