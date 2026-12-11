@@ -13,11 +13,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        engine = (
-            build_engine(settings)
-            if settings.db_password is not None
-            else None
-        )
+        engine = build_engine(settings) if settings.db_password is not None else None
         application.state.db_engine = engine
         try:
             yield

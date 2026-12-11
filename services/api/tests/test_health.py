@@ -1,4 +1,9 @@
+from unittest.mock import MagicMock
+
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings
 from app.main import create_app
@@ -18,3 +23,48 @@ def test_docs_are_hidden_outside_local() -> None:
 
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "scenario, expected_status",
+    [
+        ("success", 200),
+        ("missing_engine", 503),
+        ("connection_failure", 503),
+        ("query_failure", 503),
+    ],
+)
+def test_readiness(scenario: str, expected_status: int) -> None:
+    settings = Settings(
+        _env_file=None,
+        app_env="local",
+        db_password=None,
+    )
+    app = create_app(settings)
+    engine = MagicMock(spec=Engine)
+    connection = engine.connect.return_value.__enter__.return_value
+    connection.execute.return_value.scalar_one.return_value = 1
+
+    if scenario == "connection_failure":
+        engine.connect.side_effect = SQLAlchemyError("Private error details")
+    elif scenario == "query_failure":
+        connection.execute.side_effect = SQLAlchemyError("Private error details")
+
+    with TestClient(app) as client:
+        if scenario != "missing_engine":
+            app.state.db_engine = engine
+
+        response = client.get("/ready")
+
+        assert response.status_code == expected_status
+        expected_body = (
+            {"status": "ready"}
+            if expected_status == 200
+            else {"detail": "Service not ready"}
+        )
+        assert response.json() == expected_body
+        assert client.get("/health").status_code == 200
+
+    if scenario in ("success", "query_failure"):
+        connection.execute.assert_called_once()
+        engine.connect.return_value.__exit__.assert_called_once()
