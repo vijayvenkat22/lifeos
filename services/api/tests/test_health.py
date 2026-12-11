@@ -1,4 +1,6 @@
+import json
 from unittest.mock import MagicMock
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -68,3 +70,27 @@ def test_readiness(scenario: str, expected_status: int) -> None:
     if scenario in ("success", "query_failure"):
         connection.execute.assert_called_once()
         engine.connect.return_value.__exit__.assert_called_once()
+
+
+@pytest.mark.parametrize("path, status_code", [("/health", 200), ("/fail", 500)])
+def test_request_logging(path, status_code, capsys) -> None:
+    app = create_app(Settings(_env_file=None, db_password=None))
+
+    @app.get("/fail")
+    def fail():
+        raise RuntimeError("secret-marker")
+
+    with TestClient(app) as client:
+        response = client.get(
+            path + "?token=secret-marker",
+            headers={"Authorization": "Bearer secret-marker"},
+        )
+
+    assert response.status_code == status_code
+    request_id = response.headers["X-Request-ID"]
+    assert str(UUID(request_id)) == request_id
+    output = capsys.readouterr().out
+    event = json.loads(output.strip())
+    assert event["request_id"] == request_id
+    assert event["status_code"] == status_code
+    assert "secret-marker" not in output + response.text

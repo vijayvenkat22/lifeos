@@ -5,6 +5,7 @@ from fastapi import FastAPI
 
 from app.api.health import router as health_router
 from app.core.config import Settings, get_settings
+from app.core.request_logging import log_request
 from app.db.engine import build_engine
 
 
@@ -26,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if settings.app_env == "local" else None,
         lifespan=lifespan,
     )
+    app.middleware("http")(log_request)
     app.include_router(health_router)
     return app
 
