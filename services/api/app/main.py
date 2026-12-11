@@ -1,15 +1,34 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
 from app.core.config import Settings, get_settings
+from app.db.engine import build_engine
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        engine = (
+            build_engine(settings)
+            if settings.db_password is not None
+            else None
+        )
+        application.state.db_engine = engine
+        try:
+            yield
+        finally:
+            if engine is not None:
+                engine.dispose()
+
     app = FastAPI(
         title=settings.app_name,
-        # API docs list every endpoint; expose them only on a developer machine
         openapi_url="/openapi.json" if settings.app_env == "local" else None,
+        lifespan=lifespan,
     )
     app.include_router(health_router)
     return app
