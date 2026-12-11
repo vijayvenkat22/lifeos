@@ -14,6 +14,21 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-
+  api:
+    build: ./services/api
+    env_file: ./services/api/.env
+    environment:
+      DB_HOST: db
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: ./apps/web
+    environment:
+      API_BASE_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
 volumes:
   postgres_data:

@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 async function isApiHealthy(): Promise<boolean> {
   try {
-    const response = await fetch("http://127.0.0.1:8000/health", {
+     const apiUrl = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
+    const response = await fetch(`${apiUrl}/health`, {
       cache: "no-store",
       signal: AbortSignal.timeout(3000),
     });
